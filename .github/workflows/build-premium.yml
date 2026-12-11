@@ -1,0 +1,48 @@
+# Builds the ad-free "premium" flavor of Klipora AI as a debug-signed APK.
+# The upstream repo is MIT-licensed and already defines a "premium" product
+# flavor in app/build.gradle: identical package and versionCode to the free
+# build, all PRO features unlocked, and Unity Ads never initialised.
+#
+# Where to put this file: .github/workflows/build-premium.yml
+# in YOUR fork (or a private duplicate) of the Klipora repository.
+
+name: Build premium (ad-free) APK
+
+on:
+  workflow_dispatch: {}   # run manually from the Actions tab
+  push:
+    branches: [main]      # rebuild automatically on every push
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # "premium" is the existing product flavor (dimension 'edition').
+      # Debug builds are signed with an auto-generated debug keystore,
+      # so the output APK installs directly with no extra signing step.
+      - name: Build premiumDebug APK
+        run: ./gradlew --no-daemon assemblePremiumDebug
+
+      # Drop-in helper in case unit tests are wired into check tasks:
+      # this workflow runs only the assemble task, so Robolectric extras
+      # (the repo mentions -PtestJava for some tests) are not needed.
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: klipora-premium-apk
+          path: app/build/outputs/apk/premium/debug/*.apk
+          retention-days: 14
